@@ -30,7 +30,8 @@ class WidgetRowsTest {
     fun `renders five rows in order with the next prayer highlighted`() {
         val rows = WidgetRows.build(days, today.atTime(15, 0))
 
-        assertEquals(listOf("Subuh", "Zohor", "Asar", "Maghrib", "Isyak"), rows.map { it.label })
+        // 4 Dec 2026 is a Friday, so Zohor is labelled Jumaat.
+        assertEquals(listOf("Subuh", "Jumaat", "Asar", "Maghrib", "Isyak"), rows.map { it.label })
         assertEquals(listOf("05:49", "12:59", "16:21", "18:54", "20:08"), rows.map { it.time })
         assertEquals(listOf(false, false, true, false, false), rows.map { it.highlighted })
     }
@@ -61,6 +62,22 @@ class WidgetRowsTest {
         assertEquals(5, rows.size)
         assertTrue(rows.all { it.time == "--:--" })
         assertFalse(rows.any { it.highlighted })
+    }
+
+    @Test
+    fun `non-Friday keeps the Zohor label`() {
+        val thursday = today.minusDays(1)
+        val rows = WidgetRows.build(mapOf(thursday to day(thursday)), thursday.atTime(9, 0))
+
+        assertEquals("Zohor", rows[1].label)
+    }
+
+    @Test
+    fun `stale cache keeps the cached day's label`() {
+        val thursday = today.minusDays(1)
+        val rows = WidgetRows.build(mapOf(thursday to day(thursday)), today.atTime(9, 0))
+
+        assertEquals("Zohor", rows[1].label)
     }
 
     @Test

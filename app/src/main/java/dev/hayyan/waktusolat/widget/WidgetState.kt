@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -61,7 +62,13 @@ object WidgetRows {
         val next = NextPrayerSelector.select(days, now)
         val rows = Prayer.entries.map { prayer ->
             PrayerRow(
-                label = prayer.label,
+                // Friday's Zohor is the Jumaat prayer. Use the cached day's date so a
+                // stale fallback does not borrow today's weekday label.
+                label = if (prayer == Prayer.ZOHOR && base.date.dayOfWeek == DayOfWeek.FRIDAY) {
+                    "Jumaat"
+                } else {
+                    prayer.label
+                },
                 time = base.timeOf(prayer).hhmm(),
                 highlighted = next != null && !next.tomorrow && next.prayer == prayer,
             )

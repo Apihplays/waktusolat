@@ -7,6 +7,7 @@ highlighted. The app itself is only a zone picker.
 - 4×2 home-screen widget (resizable to 4×3, 5×2, and larger), Material You (dynamic)
   colours, Malay labels, 24-hour times.
 - Next prayer is highlighted; after Isyak it highlights tomorrow's Subuh labelled `Subuh · esok`.
+- On Fridays, the Zohor row is labelled `Jumaat`.
 - The background is a soft prayer-window gradient (night → morning → midday → afternoon →
   dusk) with a faded Crystal Mosque line-art watermark and a small timeline rail.
 - Tapping the widget opens the app.
