@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Waktu Solat</string>
+    <string name="widget_label">Waktu Solat</string>
+    <string name="widget_description">Waktu solat harian bagi zon anda</string>
+    <string name="search_hint">Cari zon atau daerah</string>
+    <string name="zone_dialog_title">Tukar zon?</string>
+    <string name="zone_dialog_message">Waktu solat pada widget akan ditukar kepada zon %1$s.\n\n%2$s</string>
+    <string name="zone_dialog_confirm">Tukar</string>
+    <string name="zone_dialog_cancel">Batal</string>
+    <string name="zone_switching">Menukar zon…</string>
+    <string name="zone_sync_failed">Gagal memuat turun waktu solat untuk zon ini. Cubaan semula akan dibuat secara automatik.</string>
+</resources>

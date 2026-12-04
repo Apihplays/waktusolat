@@ -1,0 +1,73 @@
+package dev.hayyan.waktusolat
+
+import dev.hayyan.waktusolat.data.PrayerDay
+import dev.hayyan.waktusolat.widget.WidgetRows
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+
+class WidgetRowsTest {
+
+    private val today = LocalDate.of(2026, 12, 4)
+    private val tomorrow = today.plusDays(1)
+
+    private fun day(date: LocalDate) = PrayerDay(
+        date = date,
+        subuh = LocalTime.of(5, 49),
+        zohor = LocalTime.of(12, 59),
+        asar = LocalTime.of(16, 21),
+        maghrib = LocalTime.of(18, 54),
+        isyak = LocalTime.of(20, 8),
+    )
+
+    private val days = mapOf(today to day(today), tomorrow to day(tomorrow))
+
+    @Test
+    fun `renders five rows in order with the next prayer highlighted`() {
+        val rows = WidgetRows.build(days, today.atTime(15, 0))
+
+        assertEquals(listOf("Subuh", "Zohor", "Asar", "Maghrib", "Isyak"), rows.map { it.label })
+        assertEquals(listOf("05:49", "12:59", "16:21", "18:54", "20:08"), rows.map { it.time })
+        assertEquals(listOf(false, false, true, false, false), rows.map { it.highlighted })
+    }
+
+    @Test
+    fun `after Isyak highlights Subuh labelled esok with tomorrow's time`() {
+        val rows = WidgetRows.build(days, today.atTime(22, 0))
+
+        assertTrue(rows[0].highlighted)
+        assertEquals("Subuh · esok", rows[0].label)
+        assertEquals("05:49", rows[0].time)
+        assertTrue(rows.drop(1).none { it.highlighted })
+    }
+
+    @Test
+    fun `esok row falls back to dashes when tomorrow is not cached`() {
+        val rows = WidgetRows.build(mapOf(today to day(today)), today.atTime(22, 0))
+
+        assertEquals("Subuh · esok", rows[0].label)
+        assertEquals("--:--", rows[0].time)
+        assertTrue(rows[0].highlighted)
+    }
+
+    @Test
+    fun `empty cache renders dashes and no highlight`() {
+        val rows = WidgetRows.build(emptyMap(), today.atTime(9, 0))
+
+        assertEquals(5, rows.size)
+        assertTrue(rows.all { it.time == "--:--" })
+        assertFalse(rows.any { it.highlighted })
+    }
+
+    @Test
+    fun `stale cache shows the last known day without a highlight`() {
+        val yesterday = today.minusDays(1)
+        val rows = WidgetRows.build(mapOf(yesterday to day(yesterday)), today.atTime(9, 0))
+
+        assertEquals("05:49", rows[0].time)
+        assertFalse(rows.any { it.highlighted })
+    }
+}
