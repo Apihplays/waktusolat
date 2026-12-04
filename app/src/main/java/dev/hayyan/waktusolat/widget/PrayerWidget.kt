@@ -1,26 +1,48 @@
 package dev.hayyan.waktusolat.widget
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.updateAll
-import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -33,10 +55,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.appwidget.cornerRadius
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import dev.hayyan.waktusolat.MainActivity
+import dev.hayyan.waktusolat.R
 
 /**
  * The 4x2 home-screen widget: five prayer rows, next one highlighted, Material You colours.
@@ -77,31 +97,175 @@ class PrayerWidget : GlanceAppWidget() {
     }
 }
 
+/**
+ * Type and spacing tuned to the widget's current height. `SizeMode.Exact` recomposes on
+ * resize, so a short landscape cell gets smaller text instead of clipped rows, while a
+ * widget the user makes taller can use larger, easier-to-read text.
+ */
+private data class WidgetMetrics(
+    val verticalPadding: Dp,
+    val headerHeight: Dp,
+    val headerFontSize: TextUnit,
+    val rowFontSize: TextUnit,
+    val timelineWidth: Dp,
+    val dotSize: Dp,
+    val watermarkWidth: Dp,
+    val watermarkHeight: Dp,
+)
+
+private fun metricsFor(height: Dp): WidgetMetrics = when {
+    // Around one 4x2 cell in landscape: keep five rows readable without clipping.
+    height < 140.dp -> WidgetMetrics(
+        verticalPadding = 4.dp,
+        headerHeight = 20.dp,
+        headerFontSize = 11.sp,
+        rowFontSize = 12.sp,
+        timelineWidth = 12.dp,
+        dotSize = 4.dp,
+        watermarkWidth = 120.dp,
+        watermarkHeight = 60.dp,
+    )
+    // The usual 4x2 portrait height.
+    height < 200.dp -> WidgetMetrics(
+        verticalPadding = 6.dp,
+        headerHeight = 22.dp,
+        headerFontSize = 12.sp,
+        rowFontSize = 13.sp,
+        timelineWidth = 14.dp,
+        dotSize = 5.dp,
+        watermarkWidth = 160.dp,
+        watermarkHeight = 80.dp,
+    )
+    // Resized taller (4x3 and above): give the extra space to the text.
+    else -> WidgetMetrics(
+        verticalPadding = 6.dp,
+        headerHeight = 24.dp,
+        headerFontSize = 13.sp,
+        rowFontSize = 14.sp,
+        timelineWidth = 16.dp,
+        dotSize = 6.dp,
+        watermarkWidth = 190.dp,
+        watermarkHeight = 95.dp,
+    )
+}
+
+/** The tint that gives each prayer window its own light. */
+private fun PrayerPhase.accentColor(): Color = when (this) {
+    PrayerPhase.NIGHT -> Color(0xFF7484D8)
+    PrayerPhase.MORNING -> Color(0xFFFFB26B)
+    PrayerPhase.MIDDAY -> Color(0xFF5BC8B0)
+    PrayerPhase.AFTERNOON -> Color(0xFFFFB300)
+    PrayerPhase.DUSK -> Color(0xFFE08A9B)
+}
+
+@Composable
+private fun rememberPhaseBackground(phase: PrayerPhase): ImageProvider {
+    val context = LocalContext.current
+    val surface = GlanceTheme.colors.surface.getColor(context)
+    // Keep the tint subtle on light surfaces and a little stronger in dark mode.
+    val strength = if (surface.luminance() < 0.5f) 0.30f else 0.16f
+    val bottom = lerp(surface, phase.accentColor(), strength)
+    val middle = lerp(surface, bottom, 0.55f)
+    return remember(surface, middle, bottom) {
+        ImageProvider(verticalGradient(surface, middle, bottom))
+    }
+}
+
+private fun verticalGradient(top: Color, middle: Color, bottom: Color): Bitmap {
+    // One pixel wide: the widget stretches it horizontally, so the gradient is free.
+    val height = 256
+    val bitmap = createBitmap(1, height)
+    val canvas = Canvas(bitmap)
+    val paint = Paint().apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            height.toFloat(),
+            intArrayOf(top.toArgb(), middle.toArgb(), bottom.toArgb()),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, 1f, height.toFloat(), paint)
+    return bitmap
+}
+
+@Composable
+private fun faded(color: ColorProvider, alpha: Float): ColorProvider {
+    val context = LocalContext.current
+    return ColorProvider(color.getColor(context).copy(alpha = alpha))
+}
+
 @Composable
 private fun WidgetBody(snapshot: WidgetSnapshot) {
-    Column(
+    val height = LocalSize.current.height
+    val metrics = metricsFor(height)
+    val background = rememberPhaseBackground(snapshot.phase)
+    val context = LocalContext.current
+    val dark = GlanceTheme.colors.surface.getColor(context).luminance() < 0.5f
+    val watermarkAlpha = if (dark) 0.12f else 0.09f
+    val watermarkTint = ColorProvider(GlanceTheme.colors.onSurfaceVariant.getColor(context))
+
+    Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.surface)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .background(background, contentScale = ContentScale.FillBounds)
+            .cornerRadius(18.dp)
             .clickable(actionStartActivity<MainActivity>())
             .semantics {
                 contentDescription =
                     "Waktu solat ${snapshot.dateLabel}, zon ${snapshot.zoneName}"
             },
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        WidgetHeader(snapshot)
-        snapshot.rows.forEach { row -> PrayerRowView(row) }
+        // A soft mosque watermark behind the list; it sits in the empty middle
+        // column so it never fights the right-aligned times.
+        Image(
+            provider = ImageProvider(R.drawable.widget_masjid_line),
+            contentDescription = null,
+            modifier = GlanceModifier
+                .width(metrics.watermarkWidth)
+                .height(metrics.watermarkHeight)
+                .padding(bottom = 2.dp),
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(watermarkTint),
+            alpha = watermarkAlpha,
+        )
+
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = metrics.verticalPadding),
+        ) {
+            WidgetHeader(snapshot, metrics)
+            Box(
+                GlanceModifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .padding(horizontal = 6.dp)
+                    .background(faded(GlanceTheme.colors.outline, 0.30f)),
+            ) {}
+            // Distribute remaining vertical space evenly across the five prayer rows so
+            // different launcher cell heights never leave an empty gap below Isyak.
+            snapshot.rows.forEach { row ->
+                PrayerRowView(
+                    row = row,
+                    metrics = metrics,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun WidgetHeader(snapshot: WidgetSnapshot) {
+private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .height(16.dp)
-            .padding(horizontal = 4.dp),
+            .height(metrics.headerHeight)
+            .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -109,7 +273,7 @@ private fun WidgetHeader(snapshot: WidgetSnapshot) {
             modifier = GlanceModifier.defaultWeight(),
             style = TextStyle(
                 color = GlanceTheme.colors.onSurfaceVariant,
-                fontSize = 11.sp,
+                fontSize = metrics.headerFontSize,
                 fontWeight = FontWeight.Medium,
             ),
             maxLines = 1,
@@ -118,7 +282,7 @@ private fun WidgetHeader(snapshot: WidgetSnapshot) {
             text = snapshot.dateLabel,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurfaceVariant,
-                fontSize = 11.sp,
+                fontSize = metrics.headerFontSize,
             ),
             maxLines = 1,
         )
@@ -126,49 +290,88 @@ private fun WidgetHeader(snapshot: WidgetSnapshot) {
 }
 
 @Composable
-private fun PrayerRowView(row: PrayerRow) {
-    val container: ColorProvider =
-        if (row.highlighted) GlanceTheme.colors.primaryContainer else GlanceTheme.colors.surface
+private fun PrayerRowView(
+    row: PrayerRow,
+    metrics: WidgetMetrics,
+    modifier: GlanceModifier = GlanceModifier,
+) {
     val labelColor: ColorProvider =
         if (row.highlighted) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
 
     Row(
-        modifier = GlanceModifier
-            .fillMaxWidth()
-            .height(20.dp)
-            .background(container)
-            .cornerRadius(if (row.highlighted) 6.dp else 0.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (row.highlighted) {
-            // 2 dp leading accent so the active row reads even without colour.
-            Box(
-                GlanceModifier
-                    .width(2.dp)
-                    .height(14.dp)
-                    .background(GlanceTheme.colors.primary)
-                    .cornerRadius(1.dp),
-            ) {}
+        // The rail stays outside the highlight pill so the rounded corner never
+        // clips the line or the active dot.
+        PrayerTimeline(highlighted = row.highlighted, metrics = metrics)
+        val contentModifier = GlanceModifier
+            .defaultWeight()
+            .fillMaxHeight()
+            .then(
+                if (row.highlighted) {
+                    GlanceModifier
+                        .background(GlanceTheme.colors.primaryContainer)
+                        .cornerRadius(10.dp)
+                } else {
+                    GlanceModifier
+                },
+            )
+            .padding(start = 2.dp, end = 6.dp)
+        Row(
+            modifier = contentModifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = row.label,
+                modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(
+                    color = labelColor,
+                    fontSize = metrics.rowFontSize,
+                    fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
+                ),
+                maxLines = 1,
+            )
+            Text(
+                text = row.time,
+                modifier = GlanceModifier.padding(start = 6.dp),
+                style = TextStyle(
+                    color = labelColor,
+                    fontSize = metrics.rowFontSize,
+                    fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
+                ),
+                maxLines = 1,
+            )
         }
-        Text(
-            text = row.label,
-            modifier = GlanceModifier.defaultWeight().padding(horizontal = 4.dp),
-            style = TextStyle(
-                color = labelColor,
-                fontSize = 12.sp,
-                fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
-            ),
-            maxLines = 1,
-        )
-        Text(
-            text = row.time,
-            modifier = GlanceModifier.padding(horizontal = 6.dp),
-            style = TextStyle(
-                color = labelColor,
-                fontSize = 12.sp,
-                fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
-            ),
-            maxLines = 1,
-        )
+    }
+}
+
+@Composable
+private fun PrayerTimeline(highlighted: Boolean, metrics: WidgetMetrics) {
+    val lineColor =
+        if (highlighted) faded(GlanceTheme.colors.primary, 0.55f)
+        else faded(GlanceTheme.colors.onSurfaceVariant, 0.20f)
+    val dotColor =
+        if (highlighted) GlanceTheme.colors.primary
+        else faded(GlanceTheme.colors.onSurfaceVariant, 0.55f)
+    val dotSize = if (highlighted) metrics.dotSize + 2.dp else metrics.dotSize
+
+    Box(
+        modifier = GlanceModifier.width(metrics.timelineWidth).fillMaxHeight(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            GlanceModifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(lineColor),
+        ) {}
+        Box(
+            GlanceModifier
+                .width(dotSize)
+                .height(dotSize)
+                .background(dotColor)
+                .cornerRadius(dotSize / 2f),
+        ) {}
     }
 }

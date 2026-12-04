@@ -4,8 +4,11 @@ A small Android widget that shows today's JAKIM E-Solat prayer times for your zo
 (default: **TRG01 — Kuala Terengganu, Marang, Kuala Nerus**) with the next prayer
 highlighted. The app itself is only a zone picker.
 
-- 4×2 home-screen widget, Material You (dynamic) colours, Malay labels, 24-hour times.
+- 4×2 home-screen widget (resizable to 4×3, 5×2, and larger), Material You (dynamic)
+  colours, Malay labels, 24-hour times.
 - Next prayer is highlighted; after Isyak it highlights tomorrow's Subuh labelled `Subuh · esok`.
+- The background is a soft prayer-window gradient (night → morning → midday → afternoon →
+  dusk) with a faded Crystal Mosque line-art watermark and a small timeline rail.
 - Tapping the widget opens the app.
 - Times come from JAKIM only — nothing is calculated on the device.
 
@@ -88,8 +91,9 @@ Keep `release.jks` out of git (already in `.gitignore`).
 
 | Piece | File | Notes |
 |---|---|---|
-| Widget UI | `widget/PrayerWidget.kt` | Glance, `SizeMode.Exact`, `GlanceTheme` + dynamic colour |
-| Row building | `widget/WidgetState.kt` | Pure logic: highlight, `esok`, `--:--` fallback |
+| Widget UI | `widget/PrayerWidget.kt` | Glance, `SizeMode.Exact`, prayer-window gradient, timeline |
+| Widget art | `drawable/widget_masjid_line.xml` | Faded Crystal Mosque watermark, tinted at runtime |
+| Row building | `widget/WidgetState.kt` | Pure logic: highlight, `esok`, `--:--`, phase fallback |
 | Next prayer | `data/NextPrayer.kt` | First time strictly after now, in `Asia/Kuala_Lumpur` |
 | Cache | `data/PrayerStore.kt` + `data/PrayerCache.kt` | One JSON blob in Preferences DataStore |
 | Sync | `work/SyncWorker.kt` | Daily WorkManager check; fetches only when the year changed |
@@ -106,13 +110,17 @@ Permissions: `INTERNET` and `RECEIVE_BOOT_COMPLETED` only.
 
 Covers the parser (Malay/English months, bad status, wrong zone, HTML error pages, incomplete
 rows), next-prayer selection (including exactly-at-boundary and after-Isyak), widget row
-rendering (`esok`, `--:--`, stale cache), the cache codec, and the vendored zone list.
+rendering (`esok`, `--:--`, stale cache), prayer-window phases for the background tint, the
+cache codec, and the vendored zone list.
 
 ## Known limits
 
-- Not yet installed on a physical device: the 4×2 layout (5 rows in ~110 dp) is the tightest
-  constraint. If a launcher clips the last row, raise `minHeight`/`targetCellHeight` to 3 rows
-  instead of shrinking the 12 sp text.
+- Not yet verified on every launcher. Resizing is bounded to roughly 4×2 and larger
+  (`minResizeWidth`/`minResizeHeight`) because a header plus five prayer rows cannot stay
+  legible in a 4×1 cell. The rows use `defaultWeight()` so they share whatever height the
+  launcher gives instead of leaving a gap below Isyak, and the text/spacing steps down on
+  short landscape cells and up on taller ones. If a launcher still clips at very large font
+  scales, raise `targetCellHeight` to 3 rather than shrinking the text further.
 - Battery optimisers on some ROMs delay the (inexact) repaint alarms by a few minutes. The
   highlight is still correct on the next launcher redraw.
 - The widget shows times for the selected zone only, and a zone change invalidates the cache

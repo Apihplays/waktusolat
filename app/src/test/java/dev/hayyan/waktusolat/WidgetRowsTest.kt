@@ -1,6 +1,7 @@
 package dev.hayyan.waktusolat
 
 import dev.hayyan.waktusolat.data.PrayerDay
+import dev.hayyan.waktusolat.widget.PrayerPhase
 import dev.hayyan.waktusolat.widget.WidgetRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,5 +70,36 @@ class WidgetRowsTest {
 
         assertEquals("05:49", rows[0].time)
         assertFalse(rows.any { it.highlighted })
+    }
+
+    @Test
+    fun `phase follows today's prayer boundaries`() {
+        fun phaseAt(hour: Int, minute: Int) =
+            WidgetRows.phaseFor(days, today.atTime(hour, minute))
+
+        assertEquals(PrayerPhase.NIGHT, phaseAt(5, 48))
+        assertEquals(PrayerPhase.MORNING, phaseAt(5, 49))
+        assertEquals(PrayerPhase.MORNING, phaseAt(12, 58))
+        assertEquals(PrayerPhase.MIDDAY, phaseAt(12, 59))
+        assertEquals(PrayerPhase.MIDDAY, phaseAt(16, 20))
+        assertEquals(PrayerPhase.AFTERNOON, phaseAt(16, 21))
+        assertEquals(PrayerPhase.AFTERNOON, phaseAt(18, 53))
+        assertEquals(PrayerPhase.DUSK, phaseAt(18, 54))
+        assertEquals(PrayerPhase.DUSK, phaseAt(20, 7))
+        assertEquals(PrayerPhase.NIGHT, phaseAt(20, 8))
+    }
+
+    @Test
+    fun `phase uses the latest cached day and falls back to night`() {
+        val yesterday = today.minusDays(1)
+
+        assertEquals(
+            PrayerPhase.AFTERNOON,
+            WidgetRows.phaseFor(mapOf(yesterday to day(yesterday)), today.atTime(17, 0)),
+        )
+        assertEquals(
+            PrayerPhase.NIGHT,
+            WidgetRows.phaseFor(emptyMap(), today.atTime(15, 0)),
+        )
     }
 }

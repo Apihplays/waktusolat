@@ -24,6 +24,13 @@ data class PrayerRow(
     val highlighted: Boolean,
 )
 
+/**
+ * The current slice of the day, used to tint the widget background. It follows the
+ * prayer boundaries rather than clock hours, so the colour changes exactly at each
+ * prayer boundary.
+ */
+enum class PrayerPhase { NIGHT, MORNING, MIDDAY, AFTERNOON, DUSK }
+
 data class WidgetSnapshot(
     val rows: List<PrayerRow>,
     /** e.g. `TRG01 · Terengganu` */
@@ -32,6 +39,8 @@ data class WidgetSnapshot(
     val dateLabel: String,
     /** Full area list for the accessibility description. */
     val zoneName: String,
+    /** Current time-of-day phase for the background tint. */
+    val phase: PrayerPhase,
 )
 
 /**
@@ -40,10 +49,13 @@ data class WidgetSnapshot(
  */
 object WidgetRows {
 
+    /** Today's times, else the most recent day we do have (silent fallback). */
+    private fun baseDay(days: Map<LocalDate, PrayerDay>, today: LocalDate): PrayerDay? =
+        days[today] ?: days.keys.filter { it < today }.maxOrNull()?.let { days[it] }
+
     fun build(days: Map<LocalDate, PrayerDay>, now: LocalDateTime): List<PrayerRow> {
         val today = now.toLocalDate()
-        // Today's times, else the most recent day we do have (silent fallback, no highlight).
-        val base = days[today] ?: days.keys.filter { it < today }.maxOrNull()?.let { days[it] }
+        val base = baseDay(days, today)
             ?: return Prayer.entries.map { PrayerRow(it.label, "--:--", highlighted = false) }
 
         val next = NextPrayerSelector.select(days, now)
@@ -64,6 +76,24 @@ object WidgetRows {
             )
         }
         return rows
+    }
+
+    /**
+     * Maps the current clock time onto the prayer windows. Before Subuh and after Isyak
+     * both read as [PrayerPhase.NIGHT]; the tint warms through the day and turns rose
+     * between Maghrib and Isyak.
+     */
+    fun phaseFor(days: Map<LocalDate, PrayerDay>, now: LocalDateTime): PrayerPhase {
+        val day = baseDay(days, now.toLocalDate()) ?: return PrayerPhase.NIGHT
+        val time = now.toLocalTime()
+        return when {
+            time < day.subuh -> PrayerPhase.NIGHT
+            time < day.zohor -> PrayerPhase.MORNING
+            time < day.asar -> PrayerPhase.MIDDAY
+            time < day.maghrib -> PrayerPhase.AFTERNOON
+            time < day.isyak -> PrayerPhase.DUSK
+            else -> PrayerPhase.NIGHT
+        }
     }
 }
 
@@ -98,6 +128,7 @@ object WidgetSnapshots {
             zoneLabel = listOfNotNull(zone, info?.negeri).joinToString(" · "),
             dateLabel = MalayDate.format(now.toLocalDate()),
             zoneName = info?.daerah ?: zone,
+            phase = WidgetRows.phaseFor(days, now),
         )
     }
 }
