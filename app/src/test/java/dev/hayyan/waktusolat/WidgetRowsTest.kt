@@ -2,6 +2,7 @@ package dev.hayyan.waktusolat
 
 import dev.hayyan.waktusolat.data.PrayerDay
 import dev.hayyan.waktusolat.widget.PrayerPhase
+import dev.hayyan.waktusolat.widget.PrayerRowState
 import dev.hayyan.waktusolat.widget.WidgetRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +35,11 @@ class WidgetRowsTest {
         assertEquals(listOf("Subuh", "Jumaat", "Asar", "Maghrib", "Isyak"), rows.map { it.label })
         assertEquals(listOf("05:49", "12:59", "16:21", "18:54", "20:08"), rows.map { it.time })
         assertEquals(listOf(false, false, true, false, false), rows.map { it.highlighted })
+        assertEquals(
+            listOf(PrayerRowState.PAST, PrayerRowState.PAST, PrayerRowState.NEXT,
+                PrayerRowState.UPCOMING, PrayerRowState.UPCOMING),
+            rows.map { it.state },
+        )
     }
 
     @Test
@@ -44,6 +50,8 @@ class WidgetRowsTest {
         assertEquals("Subuh · esok", rows[0].label)
         assertEquals("05:49", rows[0].time)
         assertTrue(rows.drop(1).none { it.highlighted })
+        assertEquals(PrayerRowState.NEXT, rows[0].state)
+        assertTrue(rows.drop(1).all { it.state == PrayerRowState.PAST })
     }
 
     @Test
@@ -62,6 +70,7 @@ class WidgetRowsTest {
         assertEquals(5, rows.size)
         assertTrue(rows.all { it.time == "--:--" })
         assertFalse(rows.any { it.highlighted })
+        assertTrue(rows.all { it.state == PrayerRowState.UNKNOWN })
     }
 
     @Test

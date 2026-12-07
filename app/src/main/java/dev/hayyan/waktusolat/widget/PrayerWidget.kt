@@ -342,7 +342,7 @@ private fun PrayerRowView(
     ) {
         // The rail stays outside the highlight pill so the rounded corner never
         // clips the line or the active dot.
-        PrayerTimeline(highlighted = row.highlighted, metrics = metrics)
+        PrayerTimeline(state = row.state, metrics = metrics)
         val contentModifier = GlanceModifier
             .defaultWeight()
             .fillMaxHeight()
@@ -385,14 +385,30 @@ private fun PrayerRowView(
 }
 
 @Composable
-private fun PrayerTimeline(highlighted: Boolean, metrics: WidgetMetrics) {
-    val lineColor =
-        if (highlighted) faded(GlanceTheme.colors.primary, 0.55f)
-        else faded(GlanceTheme.colors.onSurfaceVariant, 0.20f)
-    val dotColor =
-        if (highlighted) GlanceTheme.colors.primary
-        else faded(GlanceTheme.colors.onSurfaceVariant, 0.55f)
-    val dotSize = if (highlighted) metrics.dotSize + 2.dp else metrics.dotSize
+private fun PrayerTimeline(state: PrayerRowState, metrics: WidgetMetrics) {
+    val lineAlpha = when (state) {
+        PrayerRowState.NEXT -> 0.55f
+        PrayerRowState.PAST -> 0.30f
+        PrayerRowState.UPCOMING -> 0.18f
+        PrayerRowState.UNKNOWN -> 0.20f
+    }
+    val dotAlpha = when (state) {
+        PrayerRowState.NEXT -> 1f
+        PrayerRowState.PAST -> 0.70f
+        PrayerRowState.UPCOMING -> 0.42f
+        PrayerRowState.UNKNOWN -> 0.55f
+    }
+    val lineColor = if (state == PrayerRowState.NEXT) {
+        faded(GlanceTheme.colors.primary, lineAlpha)
+    } else {
+        faded(GlanceTheme.colors.onSurfaceVariant, lineAlpha)
+    }
+    val dotColor = if (state == PrayerRowState.NEXT) {
+        GlanceTheme.colors.primary
+    } else {
+        faded(GlanceTheme.colors.onSurfaceVariant, dotAlpha)
+    }
+    val dotSize = if (state == PrayerRowState.NEXT) metrics.dotSize + 2.dp else metrics.dotSize
 
     Box(
         modifier = GlanceModifier.width(metrics.timelineWidth).fillMaxHeight(),

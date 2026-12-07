@@ -24,7 +24,10 @@ data class PrayerRow(
     val label: String,
     val time: String,
     val highlighted: Boolean,
+    val state: PrayerRowState = PrayerRowState.UNKNOWN,
 )
+
+enum class PrayerRowState { UNKNOWN, PAST, NEXT, UPCOMING }
 
 /**
  * The current slice of the day, used to tint the widget background. It follows the
@@ -64,10 +67,24 @@ object WidgetRows {
     ): List<PrayerRow> {
         val today = now.toLocalDate()
         val base = baseDay(days, today)
-            ?: return Prayer.entries.map { PrayerRow(it.label, "--:--", highlighted = false) }
+            ?: return Prayer.entries.map {
+                PrayerRow(it.label, "--:--", highlighted = false)
+            }
 
         val next = NextPrayerSelector.select(days, now)
+        val hasToday = base.date == today
         val rows = Prayer.entries.map { prayer ->
+            val state = when {
+                !hasToday -> PrayerRowState.UNKNOWN
+                next?.tomorrow == true -> if (prayer == Prayer.SUBUH) {
+                    PrayerRowState.NEXT
+                } else {
+                    PrayerRowState.PAST
+                }
+                next?.prayer == prayer -> PrayerRowState.NEXT
+                next != null && prayer.ordinal < next.prayer.ordinal -> PrayerRowState.PAST
+                else -> PrayerRowState.UPCOMING
+            }
             PrayerRow(
                 // Friday's Zohor is the Jumaat prayer. Use the cached day's date so a
                 // stale fallback does not borrow today's weekday label.
@@ -78,6 +95,7 @@ object WidgetRows {
                 },
                 time = base.timeOf(prayer).widgetTime(use12Hour),
                 highlighted = next != null && !next.tomorrow && next.prayer == prayer,
+                state = state,
             )
         }.toMutableList()
 
@@ -87,6 +105,7 @@ object WidgetRows {
                 label = "${Prayer.SUBUH.label} · esok",
                 time = if (next.timeKnown) next.time.widgetTime(use12Hour) else "--:--",
                 highlighted = true,
+                state = PrayerRowState.NEXT,
             )
         }
         return rows
