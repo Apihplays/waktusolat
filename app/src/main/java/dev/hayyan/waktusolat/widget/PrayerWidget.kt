@@ -255,7 +255,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
                 contentDescription =
                     "Waktu solat ${snapshot.dateLabel}, zon ${snapshot.zoneName}"
             },
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = Alignment.BottomStart,
     ) {
         // A soft mosque watermark behind the list; it sits in the empty middle
         // column so it never fights the right-aligned times.
@@ -270,7 +270,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
                 modifier = GlanceModifier
                     .width(metrics.watermarkWidth)
                     .height(metrics.watermarkHeight)
-                    .padding(bottom = 2.dp),
+                    .padding(start = metrics.timelineWidth + 8.dp, bottom = 2.dp),
                 contentScale = ContentScale.Fit,
                 colorFilter = ColorFilter.tint(watermarkTint),
                 alpha = watermarkAlpha,
