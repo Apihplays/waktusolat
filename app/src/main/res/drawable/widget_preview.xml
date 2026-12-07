@@ -13,6 +13,7 @@
 
     <!-- header -->
     <path android:fillColor="#5A5550" android:fillAlpha="0.8" android:pathData="M14,8h56v5h-56z" />
+    <path android:fillColor="#6750A4" android:fillAlpha="0.85" android:pathData="M105,8h32v5h-32z" />
     <path android:fillColor="#5A5550" android:fillAlpha="0.8" android:pathData="M190,8h46v5h-46z" />
     <path android:fillColor="#8D8780" android:fillAlpha="0.3" android:pathData="M10,22h230v1h-230z" />
 

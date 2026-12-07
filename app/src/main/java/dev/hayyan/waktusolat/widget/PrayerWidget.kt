@@ -162,6 +162,14 @@ private fun PrayerPhase.accentColor(): Color = when (this) {
     PrayerPhase.DUSK -> Color(0xFFE08A9B)
 }
 
+private fun PrayerPhase.headerLabel(): String = when (this) {
+    PrayerPhase.NIGHT -> "MALAM"
+    PrayerPhase.MORNING -> "PAGI"
+    PrayerPhase.MIDDAY -> "TENGAH HARI"
+    PrayerPhase.AFTERNOON -> "PETANG"
+    PrayerPhase.DUSK -> "SENJA"
+}
+
 @Composable
 private fun rememberPhaseBackground(phase: PrayerPhase): ImageProvider {
     val context = LocalContext.current
@@ -289,6 +297,16 @@ private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
                 color = GlanceTheme.colors.onSurfaceVariant,
                 fontSize = metrics.headerFontSize,
                 fontWeight = FontWeight.Medium,
+            ),
+            maxLines = 1,
+        )
+        Text(
+            text = snapshot.phase.headerLabel(),
+            modifier = GlanceModifier.padding(horizontal = 4.dp),
+            style = TextStyle(
+                color = GlanceTheme.colors.primary,
+                fontSize = metrics.headerFontSize,
+                fontWeight = FontWeight.Bold,
             ),
             maxLines = 1,
         )
