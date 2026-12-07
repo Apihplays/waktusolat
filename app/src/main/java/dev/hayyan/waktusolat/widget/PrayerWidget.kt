@@ -107,6 +107,7 @@ private data class WidgetMetrics(
     val headerHeight: Dp,
     val headerFontSize: TextUnit,
     val rowFontSize: TextUnit,
+    val highlightedRowFontSize: TextUnit,
     val timelineWidth: Dp,
     val dotSize: Dp,
     val watermarkWidth: Dp,
@@ -120,6 +121,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
         headerHeight = 20.dp,
         headerFontSize = 11.sp,
         rowFontSize = 12.sp,
+        highlightedRowFontSize = 13.sp,
         timelineWidth = 12.dp,
         dotSize = 4.dp,
         watermarkWidth = 120.dp,
@@ -131,6 +133,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
         headerHeight = 22.dp,
         headerFontSize = 12.sp,
         rowFontSize = 13.sp,
+        highlightedRowFontSize = 14.sp,
         timelineWidth = 14.dp,
         dotSize = 5.dp,
         watermarkWidth = 160.dp,
@@ -142,6 +145,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
         headerHeight = 24.dp,
         headerFontSize = 13.sp,
         rowFontSize = 14.sp,
+        highlightedRowFontSize = 15.sp,
         timelineWidth = 16.dp,
         dotSize = 6.dp,
         watermarkWidth = 190.dp,
@@ -201,16 +205,20 @@ private fun faded(color: ColorProvider, alpha: Float): ColorProvider {
 private fun WidgetBody(snapshot: WidgetSnapshot) {
     val height = LocalSize.current.height
     val metrics = metricsFor(height)
-    val background = rememberPhaseBackground(snapshot.phase)
     val context = LocalContext.current
-    val dark = GlanceTheme.colors.surface.getColor(context).luminance() < 0.5f
-    val watermarkAlpha = if (dark) 0.12f else 0.09f
-    val watermarkTint = ColorProvider(GlanceTheme.colors.onSurfaceVariant.getColor(context))
+    val background = if (snapshot.options.showTint) {
+        GlanceModifier.background(
+            rememberPhaseBackground(snapshot.phase),
+            contentScale = ContentScale.FillBounds,
+        )
+    } else {
+        GlanceModifier.background(GlanceTheme.colors.surface)
+    }
 
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(background, contentScale = ContentScale.FillBounds)
+            .then(background)
             .cornerRadius(18.dp)
             .clickable(actionStartActivity<MainActivity>())
             .semantics {
@@ -221,17 +229,23 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
     ) {
         // A soft mosque watermark behind the list; it sits in the empty middle
         // column so it never fights the right-aligned times.
-        Image(
-            provider = ImageProvider(R.drawable.widget_masjid_line),
-            contentDescription = null,
-            modifier = GlanceModifier
-                .width(metrics.watermarkWidth)
-                .height(metrics.watermarkHeight)
-                .padding(bottom = 2.dp),
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(watermarkTint),
-            alpha = watermarkAlpha,
-        )
+        if (snapshot.options.showMosque) {
+            val dark = GlanceTheme.colors.surface.getColor(context).luminance() < 0.5f
+            val watermarkAlpha = if (dark) 0.12f else 0.09f
+            val watermarkTint =
+                ColorProvider(GlanceTheme.colors.onSurfaceVariant.getColor(context))
+            Image(
+                provider = ImageProvider(R.drawable.widget_masjid_line),
+                contentDescription = null,
+                modifier = GlanceModifier
+                    .width(metrics.watermarkWidth)
+                    .height(metrics.watermarkHeight)
+                    .padding(bottom = 2.dp),
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(watermarkTint),
+                alpha = watermarkAlpha,
+            )
+        }
 
         Column(
             modifier = GlanceModifier
@@ -297,6 +311,12 @@ private fun PrayerRowView(
 ) {
     val labelColor: ColorProvider =
         if (row.highlighted) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
+    val rowFontSize = if (row.highlighted) {
+        metrics.highlightedRowFontSize
+    } else {
+        metrics.rowFontSize
+    }
+    val horizontalPadding = if (row.highlighted) 4.dp else 2.dp
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -312,12 +332,12 @@ private fun PrayerRowView(
                 if (row.highlighted) {
                     GlanceModifier
                         .background(GlanceTheme.colors.primaryContainer)
-                        .cornerRadius(10.dp)
+                        .cornerRadius(12.dp)
                 } else {
                     GlanceModifier
                 },
             )
-            .padding(start = 2.dp, end = 6.dp)
+            .padding(start = horizontalPadding, end = if (row.highlighted) 8.dp else 6.dp)
         Row(
             modifier = contentModifier,
             verticalAlignment = Alignment.CenterVertically,
@@ -327,7 +347,7 @@ private fun PrayerRowView(
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(
                     color = labelColor,
-                    fontSize = metrics.rowFontSize,
+                    fontSize = rowFontSize,
                     fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
                 ),
                 maxLines = 1,
@@ -337,7 +357,7 @@ private fun PrayerRowView(
                 modifier = GlanceModifier.padding(start = 6.dp),
                 style = TextStyle(
                     color = labelColor,
-                    fontSize = metrics.rowFontSize,
+                    fontSize = rowFontSize,
                     fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
                 ),
                 maxLines = 1,

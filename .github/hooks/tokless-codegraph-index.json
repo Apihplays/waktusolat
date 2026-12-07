@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "/home/hayyan/.local/bin/tokless copilot-hook codegraph-index --vscode",
+        "timeout": 120
+      }
+    ]
+  }
+}

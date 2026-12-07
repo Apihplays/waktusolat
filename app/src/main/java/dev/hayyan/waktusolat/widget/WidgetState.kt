@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** One rendered line of the widget. */
 data class PrayerRow(
@@ -42,6 +43,8 @@ data class WidgetSnapshot(
     val zoneName: String,
     /** Current time-of-day phase for the background tint. */
     val phase: PrayerPhase,
+    /** Display choices from the settings screen. */
+    val options: WidgetOptions = WidgetOptions(),
 )
 
 /**
@@ -54,7 +57,11 @@ object WidgetRows {
     private fun baseDay(days: Map<LocalDate, PrayerDay>, today: LocalDate): PrayerDay? =
         days[today] ?: days.keys.filter { it < today }.maxOrNull()?.let { days[it] }
 
-    fun build(days: Map<LocalDate, PrayerDay>, now: LocalDateTime): List<PrayerRow> {
+    fun build(
+        days: Map<LocalDate, PrayerDay>,
+        now: LocalDateTime,
+        use12Hour: Boolean = false,
+    ): List<PrayerRow> {
         val today = now.toLocalDate()
         val base = baseDay(days, today)
             ?: return Prayer.entries.map { PrayerRow(it.label, "--:--", highlighted = false) }
@@ -69,7 +76,7 @@ object WidgetRows {
                 } else {
                     prayer.label
                 },
-                time = base.timeOf(prayer).hhmm(),
+                time = base.timeOf(prayer).widgetTime(use12Hour),
                 highlighted = next != null && !next.tomorrow && next.prayer == prayer,
             )
         }.toMutableList()
@@ -78,7 +85,7 @@ object WidgetRows {
         if (next != null && next.tomorrow) {
             rows[0] = PrayerRow(
                 label = "${Prayer.SUBUH.label} · esok",
-                time = if (next.timeKnown) next.time.hhmm() else "--:--",
+                time = if (next.timeKnown) next.time.widgetTime(use12Hour) else "--:--",
                 highlighted = true,
             )
         }
@@ -102,6 +109,18 @@ object WidgetRows {
             else -> PrayerPhase.NIGHT
         }
     }
+
+    /** 24-hour by default; the settings screen can switch the rows to Malay 12-hour. */
+    private fun LocalTime.widgetTime(use12Hour: Boolean): String {
+        if (!use12Hour) return hhmm()
+        val hour = if (this.hour % 12 == 0) 12 else this.hour % 12
+        val suffix = when {
+            this.hour < 12 -> "PG"
+            this.hour < 19 -> "PTG"
+            else -> "MLM"
+        }
+        return "%d:%02d %s".format(hour, minute, suffix)
+    }
 }
 
 object WidgetSnapshots {
@@ -116,26 +135,38 @@ object WidgetSnapshots {
     fun observe(
         context: Context,
         nowProvider: () -> LocalDateTime = { LocalDateTime.now(KUALA_LUMPUR) },
-    ): Flow<WidgetSnapshot> =
-        combine(PrayerStore(context).stateFlow, refreshTick) { state, _ ->
-            fromState(state, nowProvider())
-        }
+    ): Flow<WidgetSnapshot> = combine(
+        PrayerStore(context).stateFlow,
+        refreshTick,
+        WidgetSettingsStore(context).optionsFlow,
+    ) { state, _, options ->
+        fromState(state, nowProvider(), options)
+    }
 
     suspend fun load(
         context: Context,
         now: LocalDateTime = LocalDateTime.now(KUALA_LUMPUR),
-    ): WidgetSnapshot = fromState(PrayerStore(context).stateFlow.first(), now)
+    ): WidgetSnapshot = fromState(
+        state = PrayerStore(context).stateFlow.first(),
+        now = now,
+        options = WidgetSettingsStore(context).optionsFlow.first(),
+    )
 
-    private fun fromState(state: StoredPrayerState, now: LocalDateTime): WidgetSnapshot {
+    private fun fromState(
+        state: StoredPrayerState,
+        now: LocalDateTime,
+        options: WidgetOptions,
+    ): WidgetSnapshot {
         val days = state.cached?.days ?: state.previous?.days ?: emptyMap()
         val zone = state.cached?.zone ?: state.zone
         val info = Zones.byCode(zone)
         return WidgetSnapshot(
-            rows = WidgetRows.build(days, now),
+            rows = WidgetRows.build(days, now, options.use12Hour),
             zoneLabel = listOfNotNull(zone, info?.negeri).joinToString(" · "),
             dateLabel = MalayDate.format(now.toLocalDate()),
             zoneName = info?.daerah ?: zone,
             phase = WidgetRows.phaseFor(days, now),
+            options = options,
         )
     }
 }

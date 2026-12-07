@@ -90,6 +90,18 @@ class WidgetRowsTest {
     }
 
     @Test
+    fun `12-hour format uses Malay day parts for today and tomorrow`() {
+        val todayRows = WidgetRows.build(days, today.atTime(15, 0), use12Hour = true)
+        assertEquals(
+            listOf("5:49 PG", "12:59 PTG", "4:21 PTG", "6:54 PTG", "8:08 MLM"),
+            todayRows.map { it.time },
+        )
+
+        val nightRows = WidgetRows.build(days, today.atTime(22, 0), use12Hour = true)
+        assertEquals("5:49 PG", nightRows[0].time)
+    }
+
+    @Test
     fun `phase follows today's prayer boundaries`() {
         fun phaseAt(hour: Int, minute: Int) =
             WidgetRows.phaseFor(days, today.atTime(hour, minute))

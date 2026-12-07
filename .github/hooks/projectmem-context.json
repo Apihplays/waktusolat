@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "/home/hayyan/.local/bin/tokless projectmem-hook flat",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +45,8 @@ import dev.hayyan.waktusolat.data.ZoneInfo
 import dev.hayyan.waktusolat.data.Zones
 import dev.hayyan.waktusolat.widget.PrayerWidget
 import dev.hayyan.waktusolat.widget.WidgetAlarms
+import dev.hayyan.waktusolat.widget.WidgetOptions
+import dev.hayyan.waktusolat.widget.WidgetSettingsStore
 import dev.hayyan.waktusolat.work.SyncScheduler
 import kotlinx.coroutines.launch
 
@@ -59,16 +62,27 @@ import kotlinx.coroutines.launch
 fun ZonePickerScreen() {
     val context = LocalContext.current
     val store = remember { PrayerStore(context) }
+    val settingsStore = remember { WidgetSettingsStore(context) }
     val selected by store.zoneFlow.collectAsState(initial = Zones.DEFAULT)
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var pendingZone by remember { mutableStateOf<ZoneInfo?>(null) }
     var switching by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     val groups = remember(query) { filterGroups(query) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    TextButton(onClick = { showSettings = true }) {
+                        Text(stringResource(R.string.settings))
+                    }
+                },
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -164,6 +178,100 @@ fun ZonePickerScreen() {
                 }
             },
         )
+    }
+
+    if (showSettings) {
+        WidgetSettingsDialog(
+            store = settingsStore,
+            onDismiss = { showSettings = false },
+            onShowMosqueChange = { enabled ->
+                scope.launch {
+                    settingsStore.setShowMosque(enabled)
+                    PrayerWidget.refreshAll(context)
+                }
+            },
+            onShowTintChange = { enabled ->
+                scope.launch {
+                    settingsStore.setShowTint(enabled)
+                    PrayerWidget.refreshAll(context)
+                }
+            },
+            onUse12HourChange = { enabled ->
+                scope.launch {
+                    settingsStore.setUse12Hour(enabled)
+                    PrayerWidget.refreshAll(context)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun WidgetSettingsDialog(
+    store: WidgetSettingsStore,
+    onDismiss: () -> Unit,
+    onShowMosqueChange: (Boolean) -> Unit,
+    onShowTintChange: (Boolean) -> Unit,
+    onUse12HourChange: (Boolean) -> Unit,
+) {
+    val options by store.optionsFlow.collectAsState(initial = WidgetOptions())
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.widget_settings_title)) },
+        text = {
+            Column {
+                SettingsSwitch(
+                    title = stringResource(R.string.settings_mosque),
+                    description = stringResource(R.string.settings_mosque_desc),
+                    checked = options.showMosque,
+                    onCheckedChange = onShowMosqueChange,
+                )
+                SettingsSwitch(
+                    title = stringResource(R.string.settings_tint),
+                    description = stringResource(R.string.settings_tint_desc),
+                    checked = options.showTint,
+                    onCheckedChange = onShowTintChange,
+                )
+                SettingsSwitch(
+                    title = stringResource(R.string.settings_12h),
+                    description = stringResource(R.string.settings_12h_desc),
+                    checked = options.use12Hour,
+                    onCheckedChange = onUse12HourChange,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_close))
+            }
+        },
+    )
+}
+
+@Composable
+private fun SettingsSwitch(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

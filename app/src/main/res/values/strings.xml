@@ -10,4 +10,14 @@
     <string name="zone_dialog_cancel">Batal</string>
     <string name="zone_switching">Menukar zon…</string>
     <string name="zone_sync_failed">Gagal memuat turun waktu solat untuk zon ini. Cubaan semula akan dibuat secara automatik.</string>
+
+    <string name="settings">Tetapan</string>
+    <string name="widget_settings_title">Tetapan widget</string>
+    <string name="settings_mosque">Latar masjid</string>
+    <string name="settings_mosque_desc">Papar garis Masjid Kristal</string>
+    <string name="settings_tint">Warna waktu solat</string>
+    <string name="settings_tint_desc">Warna berubah mengikut fasa solat</string>
+    <string name="settings_12h">Format 12 jam</string>
+    <string name="settings_12h_desc">Contoh: 5:49 PG, 8:08 MLM</string>
+    <string name="settings_close">Tutup</string>
 </resources>
