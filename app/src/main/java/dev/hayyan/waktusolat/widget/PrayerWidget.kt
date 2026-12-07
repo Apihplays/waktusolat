@@ -109,6 +109,7 @@ private data class WidgetMetrics(
     val headerFontSize: TextUnit,
     val rowFontSize: TextUnit,
     val highlightedRowFontSize: TextUnit,
+    val rowVerticalPadding: Dp,
     val timelineWidth: Dp,
     val dotSize: Dp,
     val watermarkWidth: Dp,
@@ -123,6 +124,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
         headerFontSize = 11.sp,
         rowFontSize = 12.sp,
         highlightedRowFontSize = 13.sp,
+        rowVerticalPadding = 0.dp,
         timelineWidth = 12.dp,
         dotSize = 4.dp,
         watermarkWidth = 120.dp,
@@ -135,6 +137,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
         headerFontSize = 12.sp,
         rowFontSize = 13.sp,
         highlightedRowFontSize = 14.sp,
+        rowVerticalPadding = 0.dp,
         timelineWidth = 14.dp,
         dotSize = 5.dp,
         watermarkWidth = 160.dp,
@@ -143,14 +146,15 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
     // Resized taller (4x3 and above): give the extra space to the text.
     else -> WidgetMetrics(
         verticalPadding = 6.dp,
-        headerHeight = 24.dp,
-        headerFontSize = 13.sp,
-        rowFontSize = 14.sp,
-        highlightedRowFontSize = 15.sp,
-        timelineWidth = 16.dp,
-        dotSize = 6.dp,
-        watermarkWidth = 190.dp,
-        watermarkHeight = 95.dp,
+        headerHeight = 28.dp,
+        headerFontSize = 14.sp,
+        rowFontSize = 15.sp,
+        highlightedRowFontSize = 16.sp,
+        rowVerticalPadding = 1.dp,
+        timelineWidth = 18.dp,
+        dotSize = 7.dp,
+        watermarkWidth = 210.dp,
+        watermarkHeight = 105.dp,
     )
 }
 
@@ -377,7 +381,12 @@ private fun PrayerRowView(
                     GlanceModifier
                 },
             )
-            .padding(start = horizontalPadding, end = if (row.highlighted) 8.dp else 6.dp)
+            .padding(
+                start = horizontalPadding,
+                end = if (row.highlighted) 8.dp else 6.dp,
+                top = metrics.rowVerticalPadding,
+                bottom = metrics.rowVerticalPadding,
+            )
         Row(
             modifier = contentModifier,
             verticalAlignment = Alignment.CenterVertically,
