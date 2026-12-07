@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -162,6 +163,14 @@ private fun PrayerPhase.accentColor(): Color = when (this) {
     PrayerPhase.DUSK -> Color(0xFFE08A9B)
 }
 
+private fun PrayerPhase.horizonColor(): Color = when (this) {
+    PrayerPhase.NIGHT -> Color(0xFF9BA8F0)
+    PrayerPhase.MORNING -> Color(0xFFFFD39E)
+    PrayerPhase.MIDDAY -> Color(0xFF9BE0CF)
+    PrayerPhase.AFTERNOON -> Color(0xFFFFD36B)
+    PrayerPhase.DUSK -> Color(0xFFFFB0B8)
+}
+
 private fun PrayerPhase.headerLabel(): String = when (this) {
     PrayerPhase.NIGHT -> "MALAM"
     PrayerPhase.MORNING -> "PAGI"
@@ -178,15 +187,16 @@ private fun rememberPhaseBackground(phase: PrayerPhase): ImageProvider {
     val strength = if (surface.luminance() < 0.5f) 0.30f else 0.16f
     val bottom = lerp(surface, phase.accentColor(), strength)
     val middle = lerp(surface, bottom, 0.55f)
-    return remember(surface, middle, bottom) {
-        ImageProvider(verticalGradient(surface, middle, bottom))
+    val horizon = lerp(surface, phase.horizonColor(), strength * 0.7f)
+    return remember(surface, middle, bottom, horizon) {
+        ImageProvider(phaseBackground(surface, middle, bottom, horizon))
     }
 }
 
-private fun verticalGradient(top: Color, middle: Color, bottom: Color): Bitmap {
-    // One pixel wide: the widget stretches it horizontally, so the gradient is free.
+private fun phaseBackground(top: Color, middle: Color, bottom: Color, horizon: Color): Bitmap {
+    val width = 64
     val height = 256
-    val bitmap = createBitmap(1, height)
+    val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
     val paint = Paint().apply {
         shader = LinearGradient(
@@ -199,7 +209,19 @@ private fun verticalGradient(top: Color, middle: Color, bottom: Color): Bitmap {
             Shader.TileMode.CLAMP,
         )
     }
-    canvas.drawRect(0f, 0f, 1f, height.toFloat(), paint)
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+    paint.shader = RadialGradient(
+        width * 0.72f,
+        height * 0.82f,
+        width * 0.95f,
+        intArrayOf(
+            horizon.copy(alpha = 0.28f).toArgb(),
+            horizon.copy(alpha = 0f).toArgb(),
+        ),
+        floatArrayOf(0f, 1f),
+        Shader.TileMode.CLAMP,
+    )
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
     return bitmap
 }
 
