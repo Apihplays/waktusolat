@@ -1,6 +1,7 @@
 package dev.hayyan.waktusolat.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -189,9 +190,17 @@ private fun PrayerPhase.headerLabel(): String = when (this) {
 }
 
 @Composable
+private fun widgetSurface(context: Context): Color {
+    val surface = GlanceTheme.colors.surface.getColor(context)
+    val night = context.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    return if (night && surface.luminance() > 0.5f) Color(0xFF171717) else surface
+}
+
+@Composable
 private fun rememberPhaseBackground(phase: PrayerPhase): ImageProvider {
     val context = LocalContext.current
-    val surface = GlanceTheme.colors.surface.getColor(context)
+    val surface = widgetSurface(context)
     // Keep the tint subtle on light surfaces and a little stronger in dark mode.
     val strength = if (surface.luminance() < 0.5f) 0.30f else 0.16f
     val bottom = lerp(surface, phase.accentColor(), strength)
@@ -245,13 +254,14 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
     val height = LocalSize.current.height
     val metrics = metricsFor(height)
     val context = LocalContext.current
+    val surface = widgetSurface(context)
     val background = if (snapshot.options.showTint) {
         GlanceModifier.background(
             rememberPhaseBackground(snapshot.phase),
             contentScale = ContentScale.FillBounds,
         )
     } else {
-        GlanceModifier.background(GlanceTheme.colors.surface)
+        GlanceModifier.background(ColorProvider(surface))
     }
 
     Box(
@@ -269,7 +279,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
         // A soft mosque watermark behind the list; it sits in the empty middle
         // column so it never fights the right-aligned times.
         if (snapshot.options.showMosque) {
-            val dark = GlanceTheme.colors.surface.getColor(context).luminance() < 0.5f
+            val dark = surface.luminance() < 0.5f
             val watermarkAlpha = if (dark) 0.12f else 0.09f
             val watermarkTint =
                 ColorProvider(GlanceTheme.colors.onSurfaceVariant.getColor(context))
@@ -316,7 +326,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
 @Composable
 private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
     val context = LocalContext.current
-    val surfaceIsLight = GlanceTheme.colors.surface.getColor(context).luminance() > 0.5f
+    val surfaceIsLight = widgetSurface(context).luminance() > 0.5f
     val headerColor = if (snapshot.options.showTint) {
         ColorProvider(
             (if (surfaceIsLight) Color(0xFF1C1B1F) else Color.White).copy(alpha = 0.82f),
@@ -380,7 +390,7 @@ private fun PrayerRowView(
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
-    val surfaceIsLight = GlanceTheme.colors.surface.getColor(context).luminance() > 0.5f
+    val surfaceIsLight = widgetSurface(context).luminance() > 0.5f
     val labelColor: ColorProvider =
         when {
             row.highlighted -> GlanceTheme.colors.onPrimaryContainer
@@ -410,7 +420,8 @@ private fun PrayerRowView(
                         .background(GlanceTheme.colors.primaryContainer)
                         .cornerRadius(12.dp)
                 } else {
-                    GlanceModifier
+                    // Explicitly clear a previous highlight when RemoteViews are reused.
+                    GlanceModifier.background(ColorProvider(Color.Transparent))
                 },
             )
             .padding(
