@@ -21,6 +21,13 @@ highlighted. The app itself is only a zone picker.
 GET https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=year&zone=TRG01
 ```
 
+## Widget preview
+
+The live 4×2 widget keeps the next prayer prominent while showing the full daily schedule,
+timeline rail, and Crystal Mosque watermark.
+
+![Waktu Solat 4×2 widget preview](docs/widget-preview-light.png)
+
 The endpoint is **unofficial and undocumented**; JAKIM may move or change it without notice.
 Times shown are JAKIM's responsibility, not this app's. The URL and response format live in
 `data/JakimApi.kt` and `data/PrayerTimesParser.kt`, so swapping sources is a two-file change.
