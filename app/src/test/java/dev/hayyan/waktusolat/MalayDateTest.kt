@@ -18,4 +18,9 @@ class MalayDateTest {
         assertEquals("Isnin, 17 Ogos 2026", MalayDate.format(LocalDate.of(2026, 8, 17)))
         assertEquals("Khamis, 1 Jan 2026", MalayDate.format(LocalDate.of(2026, 1, 1)))
     }
+
+    @Test
+    fun `formats compact date for narrow widget headers`() {
+        assertEquals("4 Dis", MalayDate.formatCompact(LocalDate.of(2026, 12, 4)))
+    }
 }

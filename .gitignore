@@ -15,8 +15,14 @@ local.properties
 secrets/
 credentials/
 captures/
+qa-evidence/
 .externalNativeBuild/
 .cxx/
 
 .codegraph/
 .projectmem/
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json

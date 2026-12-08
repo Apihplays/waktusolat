@@ -7,13 +7,15 @@ import androidx.work.WorkerParameters
 import dev.hayyan.waktusolat.data.KUALA_LUMPUR
 import dev.hayyan.waktusolat.data.PrayerStore
 import dev.hayyan.waktusolat.data.PrayerSync
+import dev.hayyan.waktusolat.data.SyncPolicy
 import dev.hayyan.waktusolat.widget.PrayerWidget
 import dev.hayyan.waktusolat.widget.WidgetAlarms
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Fetches the current year's times when the cache is missing or belongs to another year.
- * That is roughly one network request per year; every other run exits immediately.
+ * That is at most one refresh per 30 days for a complete current-year cache; missing or stale
+ * data triggers the next connected run.
  */
 class SyncWorker(
     appContext: Context,
@@ -23,9 +25,14 @@ class SyncWorker(
     override suspend fun doWork(): Result {
         val store = PrayerStore(applicationContext)
         val zone = store.zone()
-        val currentYear = LocalDate.now(KUALA_LUMPUR).year
+        val now = LocalDateTime.now(KUALA_LUMPUR)
+        val currentYear = now.year
         val cached = store.cachedYear()
-        if (cached != null && cached.year == currentYear) return Result.success()
+        if (!SyncPolicy.needsSync(cached, now)) {
+            PrayerWidget.refreshAll(applicationContext)
+            WidgetAlarms.scheduleNext(applicationContext)
+            return Result.success()
+        }
 
         val dayCount = PrayerSync.fetchAndCache(store, zone).getOrElse { error ->
             Log.w(TAG, "sync failed: ${error.message}")

@@ -4,7 +4,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "/home/hayyan/.local/bin/tokless copilot-hook codegraph-index --vscode",
+        "command": "C:/Users/Administrator/AppData/Local/Programs/tokless/tokless.exe copilot-hook codegraph-index --vscode",
         "timeout": 120
       }
     ]

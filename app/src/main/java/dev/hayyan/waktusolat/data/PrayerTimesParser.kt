@@ -47,7 +47,8 @@ object PrayerTimesParser {
         val status = root.optString("status")
         require(status.equals("OK!", ignoreCase = true)) { "unexpected status: $status" }
 
-        val zone = root.optString("zone", requestedZone)
+        val zone = root.optString("zone").trim()
+        require(zone.isNotEmpty()) { "missing response zone" }
         require(zone.equals(requestedZone, ignoreCase = true)) {
             "response zone $zone does not match requested $requestedZone"
         }
@@ -92,7 +93,11 @@ object PrayerTimesParser {
         require(parts.size in 2..3) { "bad time: $raw" }
         val hour = parts[0].toIntOrNull() ?: error("bad hour in $raw")
         val minute = parts[1].toIntOrNull() ?: error("bad minute in $raw")
-        val second = if (parts.size == 3) parts[2].toIntOrNull() ?: 0 else 0
+        val second = if (parts.size == 3) {
+            parts[2].toIntOrNull() ?: error("bad second in $raw")
+        } else {
+            0
+        }
         return LocalTime.of(hour, minute, second)
     }
 }

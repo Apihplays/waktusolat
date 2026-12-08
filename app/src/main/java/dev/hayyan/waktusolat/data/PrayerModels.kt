@@ -44,7 +44,8 @@ data class PrayerDay(
  * JAKIM's `period=month` only ever returns the current month and its `period=duration`
  * route is broken server-side (HTTP 400/500 for every date format), so there is no way to
  * prefetch next month. `period=year` returns all 365 days in one response instead, which
- * means one request per year and no month-rollover gap.
+ * means one request per year and no month-rollover gap. The sync worker still revalidates
+ * complete current-year data periodically so source corrections can arrive without an app update.
  */
 data class PrayerYear(
     val zone: String,

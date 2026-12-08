@@ -186,7 +186,7 @@ Stop at the first rung that holds:
 
 **Output:**
 - Code first. Then at most three short lines: what was skipped, when to add it.
-- No essays, no feature tours, no design notes. If the explanation is longer than the code, delete the explanation, every paragraph defending a simplification is complexity smuggled back in as prose.
+- No essays, no feature tours, no design notes. If the explanation is longer than the code, delete the explanation, every paragraph defending a simplification is complexity smuggled back in as prose. 
 - Explanation the user explicitly asked for (a report, a walkthrough, per-phase notes) is not debt, give it in full, the rule is only against unrequested prose.
 - Pattern: `[code] → skipped: [X], add when [Y].`
 
@@ -288,3 +288,15 @@ add_decision(summary: "Use pgx pool over database/sql", supersedes: "<old event 
 add_note(summary: "gotcha: local CI skips integration tests without TEST_DB set")
 ```
 # tokless:copilot-instructions end
+
+
+
+
+
+
+
+
+
+
+
+

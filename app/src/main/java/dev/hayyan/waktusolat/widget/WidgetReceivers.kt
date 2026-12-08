@@ -11,7 +11,6 @@ import dev.hayyan.waktusolat.data.PrayerStore
 import dev.hayyan.waktusolat.work.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -40,13 +39,6 @@ class WidgetUpdateReceiver : BroadcastReceiver() {
     }
 }
 
-/**
- * Scope for work that outlives a receiver callback. Deliberately not `goAsync()`:
- * [GlanceAppWidgetReceiver.onUpdate] is not always called inside `onReceive`, and
- * `goAsync()` returns null there (it used to crash the process with an NPE).
- */
-private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
 /** Widget added/removed and launcher-driven updates. */
 class PrayerWidgetReceiver : GlanceAppWidgetReceiver() {
 
@@ -59,10 +51,7 @@ class PrayerWidgetReceiver : GlanceAppWidgetReceiver() {
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         val appContext = context.applicationContext
-        receiverScope.launch {
-            SyncScheduler.ensureScheduled(appContext)
-            WidgetAlarms.scheduleNext(appContext)
-        }
+        SyncScheduler.ensureScheduled(appContext)
     }
 
     override fun onDisabled(context: Context) {

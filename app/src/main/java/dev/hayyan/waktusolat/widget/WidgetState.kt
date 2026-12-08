@@ -38,6 +38,7 @@ enum class PrayerPhase { NIGHT, MORNING, MIDDAY, AFTERNOON, DUSK }
 
 data class WidgetSnapshot(
     val rows: List<PrayerRow>,
+    val date: LocalDate,
     /** e.g. `TRG01 · Terengganu` */
     val zoneLabel: String,
     /** e.g. `Jumaat, 4 Dis 2026` */
@@ -56,9 +57,8 @@ data class WidgetSnapshot(
  */
 object WidgetRows {
 
-    /** Today's times, else the most recent day we do have (silent fallback). */
-    private fun baseDay(days: Map<LocalDate, PrayerDay>, today: LocalDate): PrayerDay? =
-        days[today] ?: days.keys.filter { it < today }.maxOrNull()?.let { days[it] }
+    /** Only today's times are safe to present as today's prayer times. */
+    private fun todayDay(days: Map<LocalDate, PrayerDay>, today: LocalDate): PrayerDay? = days[today]
 
     fun build(
         days: Map<LocalDate, PrayerDay>,
@@ -66,7 +66,7 @@ object WidgetRows {
         use12Hour: Boolean = false,
     ): List<PrayerRow> {
         val today = now.toLocalDate()
-        val base = baseDay(days, today)
+        val base = todayDay(days, today)
             ?: return Prayer.entries.map {
                 PrayerRow(it.label, "--:--", highlighted = false)
             }
@@ -117,7 +117,7 @@ object WidgetRows {
      * between Maghrib and Isyak.
      */
     fun phaseFor(days: Map<LocalDate, PrayerDay>, now: LocalDateTime): PrayerPhase {
-        val day = baseDay(days, now.toLocalDate()) ?: return PrayerPhase.NIGHT
+        val day = todayDay(days, now.toLocalDate()) ?: return PrayerPhase.NIGHT
         val time = now.toLocalTime()
         return when {
             time < day.subuh -> PrayerPhase.NIGHT
@@ -181,6 +181,7 @@ object WidgetSnapshots {
         val info = Zones.byCode(zone)
         return WidgetSnapshot(
             rows = WidgetRows.build(days, now, options.use12Hour),
+            date = now.toLocalDate(),
             zoneLabel = listOfNotNull(zone, info?.negeri).joinToString(" · "),
             dateLabel = MalayDate.format(now.toLocalDate()),
             zoneName = info?.daerah ?: zone,

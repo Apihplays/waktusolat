@@ -150,6 +150,8 @@ fun ZonePickerScreen() {
                         switching = true
                         scope.launch {
                             store.setZone(zone.code)
+                            // Durable work survives Activity/process destruction during fetch.
+                            SyncScheduler.syncNow(context)
                             // Repaint at once so the header shows the new zone, then again
                             // with real times once the fetch returns.
                             PrayerWidget.refreshAll(context)

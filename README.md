@@ -37,8 +37,10 @@ The original plan was "fetch a month, rotate locally". Two endpoint facts rule t
   every documented parameter combination returns HTTP 400/500 (verified 2026-12).
 
 So there is no way to prefetch next month. `period=year` returns all 365 days in one ~77 KB
-response, which means **one request per year**, no month-rollover gap, and no prefetch logic.
-The cache keeps the current year plus the previous blob for a silent fallback.
+response, which means one yearly response with no month-rollover gap or prefetch logic. The
+worker revalidates a complete current-year cache at most every 30 days so source corrections
+can arrive without an app update. The cache keeps the current year plus the previous blob for
+transient fallback handling, but never displays another date as today's times.
 
 ## Build
 

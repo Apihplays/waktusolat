@@ -90,11 +90,11 @@ class WidgetRowsTest {
     }
 
     @Test
-    fun `stale cache shows the last known day without a highlight`() {
+    fun `stale cache shows dashes without a highlight`() {
         val yesterday = today.minusDays(1)
         val rows = WidgetRows.build(mapOf(yesterday to day(yesterday)), today.atTime(9, 0))
 
-        assertEquals("05:49", rows[0].time)
+        assertTrue(rows.all { it.time == "--:--" })
         assertFalse(rows.any { it.highlighted })
     }
 
@@ -128,11 +128,11 @@ class WidgetRowsTest {
     }
 
     @Test
-    fun `phase uses the latest cached day and falls back to night`() {
+    fun `phase uses only today's cached day and falls back to night`() {
         val yesterday = today.minusDays(1)
 
         assertEquals(
-            PrayerPhase.AFTERNOON,
+            PrayerPhase.NIGHT,
             WidgetRows.phaseFor(mapOf(yesterday to day(yesterday)), today.atTime(17, 0)),
         )
         assertEquals(

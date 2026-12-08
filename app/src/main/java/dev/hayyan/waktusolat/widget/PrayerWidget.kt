@@ -58,6 +58,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.hayyan.waktusolat.MainActivity
 import dev.hayyan.waktusolat.R
+import dev.hayyan.waktusolat.data.MalayDate
 
 /**
  * The 4x2 home-screen widget: five prayer rows, next one highlighted, Material You colours.
@@ -106,6 +107,7 @@ class PrayerWidget : GlanceAppWidget() {
 private data class WidgetMetrics(
     val verticalPadding: Dp,
     val headerHeight: Dp,
+    val compactHeader: Boolean,
     val headerFontSize: TextUnit,
     val rowFontSize: TextUnit,
     val highlightedRowFontSize: TextUnit,
@@ -121,6 +123,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
     height < 140.dp -> WidgetMetrics(
         verticalPadding = 4.dp,
         headerHeight = 20.dp,
+        compactHeader = true,
         headerFontSize = 11.sp,
         rowFontSize = 12.sp,
         highlightedRowFontSize = 13.sp,
@@ -134,6 +137,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
     height < 200.dp -> WidgetMetrics(
         verticalPadding = 6.dp,
         headerHeight = 22.dp,
+        compactHeader = false,
         headerFontSize = 12.sp,
         rowFontSize = 13.sp,
         highlightedRowFontSize = 14.sp,
@@ -147,6 +151,7 @@ private fun metricsFor(height: Dp): WidgetMetrics = when {
     else -> WidgetMetrics(
         verticalPadding = 6.dp,
         headerHeight = 28.dp,
+        compactHeader = false,
         headerFontSize = 14.sp,
         rowFontSize = 15.sp,
         highlightedRowFontSize = 16.sp,
@@ -300,6 +305,7 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
                 PrayerRowView(
                     row = row,
                     metrics = metrics,
+                    showTint = snapshot.options.showTint,
                     modifier = GlanceModifier.defaultWeight(),
                 )
             }
@@ -309,6 +315,25 @@ private fun WidgetBody(snapshot: WidgetSnapshot) {
 
 @Composable
 private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
+    val context = LocalContext.current
+    val surfaceIsLight = GlanceTheme.colors.surface.getColor(context).luminance() > 0.5f
+    val headerColor = if (snapshot.options.showTint) {
+        ColorProvider(
+            (if (surfaceIsLight) Color(0xFF1C1B1F) else Color.White).copy(alpha = 0.82f),
+        )
+    } else {
+        GlanceTheme.colors.onSurfaceVariant
+    }
+    val phaseColor = if (snapshot.options.showTint) {
+        ColorProvider(if (surfaceIsLight) Color(0xFF8B1A2B) else Color(0xFFFFB0B8))
+    } else {
+        GlanceTheme.colors.primary
+    }
+    val dateLabel = if (metrics.compactHeader) {
+        MalayDate.formatCompact(snapshot.date)
+    } else {
+        snapshot.dateLabel
+    }
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -320,7 +345,7 @@ private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
             text = snapshot.zoneLabel,
             modifier = GlanceModifier.defaultWeight(),
             style = TextStyle(
-                color = GlanceTheme.colors.onSurfaceVariant,
+                color = headerColor,
                 fontSize = metrics.headerFontSize,
                 fontWeight = FontWeight.Medium,
             ),
@@ -330,16 +355,16 @@ private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
             text = snapshot.phase.headerLabel(),
             modifier = GlanceModifier.padding(horizontal = 4.dp),
             style = TextStyle(
-                color = GlanceTheme.colors.primary,
+                color = phaseColor,
                 fontSize = metrics.headerFontSize,
                 fontWeight = FontWeight.Bold,
             ),
             maxLines = 1,
         )
         Text(
-            text = snapshot.dateLabel,
+            text = dateLabel,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurfaceVariant,
+                color = headerColor,
                 fontSize = metrics.headerFontSize,
             ),
             maxLines = 1,
@@ -351,10 +376,17 @@ private fun WidgetHeader(snapshot: WidgetSnapshot, metrics: WidgetMetrics) {
 private fun PrayerRowView(
     row: PrayerRow,
     metrics: WidgetMetrics,
+    showTint: Boolean,
     modifier: GlanceModifier = GlanceModifier,
 ) {
+    val context = LocalContext.current
+    val surfaceIsLight = GlanceTheme.colors.surface.getColor(context).luminance() > 0.5f
     val labelColor: ColorProvider =
-        if (row.highlighted) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
+        when {
+            row.highlighted -> GlanceTheme.colors.onPrimaryContainer
+            showTint -> ColorProvider(if (surfaceIsLight) Color(0xFF1C1B1F) else Color.White)
+            else -> GlanceTheme.colors.onSurface
+        }
     val rowFontSize = if (row.highlighted) {
         metrics.highlightedRowFontSize
     } else {

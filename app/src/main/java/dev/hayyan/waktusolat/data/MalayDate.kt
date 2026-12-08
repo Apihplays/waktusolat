@@ -32,4 +32,7 @@ object MalayDate {
         val month = MONTHS[date.monthValue - 1]
         return "$day, ${date.dayOfMonth} $month ${date.year}"
     }
+
+    fun formatCompact(date: LocalDate): String =
+        "${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
 }

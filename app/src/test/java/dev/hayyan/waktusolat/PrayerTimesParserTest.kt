@@ -59,6 +59,22 @@ class PrayerTimesParserTest {
     }
 
     @Test
+    fun `rejects a response without zone identity`() {
+        val body = fixture.replace("\"zone\": \"TRG01\"", "\"zone\": \"\"")
+
+        assertTrue(PrayerTimesParser.parse(body, "TRG01").isFailure)
+    }
+
+    @Test
+    fun `rejects malformed seconds instead of converting them to zero`() {
+        val body = fixture
+            .replace("\"asr\": \"16:21:00\"", "\"asr\": \"16:21:bad\"")
+            .replace("\"asr\": \"16:42:00\"", "\"asr\": \"16:42:bad\"")
+
+        assertTrue(PrayerTimesParser.parse(body, "TRG01").isFailure)
+    }
+
+    @Test
     fun `rejects an HTML error page`() {
         assertTrue(PrayerTimesParser.parse("<html><body>Error 500</body></html>", "TRG01").isFailure)
     }

@@ -9,11 +9,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dev.hayyan.waktusolat.data.KUALA_LUMPUR
-import dev.hayyan.waktusolat.data.PrayerStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 object SyncScheduler {
@@ -42,26 +37,17 @@ object SyncScheduler {
     /** Runs the daily check and the immediate work; safe to call from anywhere. */
     fun ensureScheduled(context: Context) {
         ensurePeriodic(context)
-        syncIfStale(context)
+        syncNow(context)
     }
 
     fun syncNow(context: Context) {
         WorkManager.getInstance(context).enqueueUniqueWork(
             IMMEDIATE_WORK,
-            ExistingWorkPolicy.REPLACE,
+            ExistingWorkPolicy.KEEP,
             OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(networkConstraint)
                 .build(),
         )
     }
 
-    /** Only enqueues work when the cache cannot answer "what time is Zohor today". */
-    fun syncIfStale(context: Context) {
-        val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.Default).launch {
-            val cached = PrayerStore(appContext).cachedYear()
-            val today = LocalDate.now(KUALA_LUMPUR)
-            if (cached?.days?.get(today) == null) syncNow(appContext)
-        }
-    }
 }
