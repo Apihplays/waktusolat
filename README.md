@@ -24,9 +24,11 @@ GET https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=year&zon
 ## Widget preview
 
 The live 4×2 widget keeps the next prayer prominent while showing the full daily schedule,
-timeline rail, and Crystal Mosque watermark.
+timeline rail, and Crystal Mosque watermark in both Material You themes.
 
-![Waktu Solat 4×2 widget preview](docs/widget-preview-light.png)
+| Light mode | Dark mode |
+|---|---|
+| ![Waktu Solat light-mode widget preview](docs/widget-preview-light.png) | ![Waktu Solat dark-mode widget preview](docs/widget-preview-dark.png) |
 
 The endpoint is **unofficial and undocumented**; JAKIM may move or change it without notice.
 Times shown are JAKIM's responsibility, not this app's. The URL and response format live in
